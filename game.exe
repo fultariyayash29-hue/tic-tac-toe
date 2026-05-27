@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tic Tac Toe</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0e0e0e;
+      --surface: #1a1a1a;
+      --border: #2e2e2e;
+      --x-color: #e8ff47;
+      --o-color: #ff6b35;
+      --win-bg: #1f2200;
+      --text: #f0f0f0;
+      --muted: #666;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2rem;
+      padding: 2rem;
+    }
+
+    h1 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(2.5rem, 6vw, 4rem);
+      letter-spacing: 0.12em;
+      color: var(--text);
+    }
+
+    .scores {
+      display: flex;
+      gap: 1.5rem;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .score-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 20px;
+      text-align: center;
+      min-width: 72px;
+    }
+
+    .score-card .label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .score-card .label.x { color: var(--x-color); }
+    .score-card .label.o { color: var(--o-color); }
+
+    .score-card .num {
+      font-size: 22px;
+      font-weight: 500;
+    }
+
+    .status {
+      font-size: 15px;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      min-height: 22px;
+      text-align: center;
+    }
+
+    .status .highlight-x { color: var(--x-color); }
+    .status .highlight-o { color: var(--o-color); }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 110px);
+      grid-template-rows: repeat(3, 110px);
+      gap: 10px;
+    }
+
+    .cell {
+      width: 110px;
+      height: 110px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 52px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.12s, border-color 0.12s, transform 0.1s;
+      user-select: none;
+    }
+
+    .cell:hover:not(.taken) {
+      background: #222;
+      border-color: #444;
+      transform: scale(1.03);
+    }
+
+    .cell.taken { cursor: default; }
+
+    .cell.x { color: var(--x-color); }
+    .cell.o { color: var(--o-color); }
+
+    .cell.win {
+      background: var(--win-bg);
+      border-color: var(--x-color);
+    }
+
+    .cell.o.win {
+      background: #200e00;
+      border-color: var(--o-color);
+    }
+
+    .pop {
+      animation: pop 0.18s cubic-bezier(0.3, 1.5, 0.6, 1);
+    }
+
+    @keyframes pop {
+      0%   { transform: scale(0.5); opacity: 0; }
+      100% { transform: scale(1);   opacity: 1; }
+    }
+
+    button.reset {
+      margin-top: 0.5rem;
+      padding: 10px 28px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    button.reset:hover { border-color: #555; color: var(--text); }
+    button.reset:active { transform: scale(0.97); }
+  </style>
+</head>
+<body>
+
+  <h1>Tic Tac Toe</h1>
+
+  <div class="scores">
+    <div class="score-card">
+      <div class="label x">X</div>
+      <div class="num" id="score-x">0</div>
+    </div>
+    <div class="score-card">
+      <div class="label">Draw</div>
+      <div class="num" id="score-d">0</div>
+    </div>
+    <div class="score-card">
+      <div class="label o">O</div>
+      <div class="num" id="score-o">0</div>
+    </div>
+  </div>
+
+  <div class="status" id="status"><span class="highlight-x">X</span>'s turn</div>
+
+<div class="board" id="board">
+    <button class="cell" data-i="0"></button>
+    <button class="cell" data-i="1"></button>
+    <button class="cell" data-i="2"></button>
+    <button class="cell" data-i="3"></button>
+    <button class="cell" data-i="4"></button>
+    <button class="cell" data-i="5"></button>
+    <button class="cell" data-i="6"></button>
+    <button class="cell" data-i="7"></button>
+    <button class="cell" data-i="8"></button>
+  </div>
+
+  <button class="reset" id="reset">New game</button>
+
+  <script>
+    const WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    const cells = document.querySelectorAll('.cell');
+    const statusEl = document.getElementById('status');
+    const scores = { X: 0, O: 0, D: 0 };
+    let board, current, over;
+
+    function colorSpan(p) {
+      return `<span class="highlight-${p.toLowerCase()}">${p}</span>`;
+    }
+
+    function init() {
+      board = Array(9).fill(null);
+      current = 'X';
+      over = false;
+      cells.forEach(c => {
+        c.textContent = '';
+        c.className = 'cell';
+      });
+      statusEl.innerHTML = `${colorSpan('X')}'s turn`;
+    }
+
+    function checkWin() {
+      for (const [a,b,c] of WINS)
+        if (board[a] && board[a] === board[b] && board[a] === board[c])
+          return [a, b, c];
+      return null;
+    }
+
+    function handleClick(i) {
+      if (over || board[i]) return;
+      board[i] = current;
+      const cell = cells[i];
+      cell.textContent = current;
+      cell.classList.add('taken', current.toLowerCase(), 'pop');
+
+      const win = checkWin();
+      if (win) {
+        over = true;
+        win.forEach(idx => cells[idx].classList.add('win'));
+        statusEl.innerHTML = `${colorSpan(current)} wins!`;
+        scores[current]++;
+      } else if (board.every(Boolean)) {
+        over = true;
+        statusEl.innerHTML = `It's a draw`;
+        scores.D++;
+      } else {
+        current = current === 'X' ? 'O' : 'X';
+        statusEl.innerHTML = `${colorSpan(current)}'s turn`;
+      }
+      document.getElementById('score-x').textContent = scores.X;
+      document.getElementById('score-o').textContent = scores.O;
+      document.getElementById('score-d').textContent = scores.D;
+    }
+
+    document.getElementById('board').addEventListener('click', e => {
+      const cell = e.target.closest('.cell');
+      if (cell) handleClick(parseInt(cell.dataset.i));
+    });
+
+    document.getElementById('reset').addEventListener('click', init);
+
+    init();
+  </script>
+</body>
+</html>
